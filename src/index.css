@@ -1,6 +1,6 @@
-@import "tailwindcss";
-
 :root {
+  --font-sans: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --ink: #17251f;
   --muted: #637269;
   --paper: #f5f1e8;
