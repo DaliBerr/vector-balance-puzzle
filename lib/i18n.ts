@@ -1,0 +1,17 @@
+export const copy = {
+  eyebrow: "5×5 加权位置向量零和排列",
+  title: "让每一个方向，刚好归零。",
+  subtitle: "定义可用格子与数字块，让求解器找到所有加权位置向量相加后恰好为零的排列。",
+  boardTitle: "定义棋盘",
+  inventoryTitle: "设置数字块",
+  solveTitle: "选择求解方式",
+  ready: "等待开始",
+  solving: "正在搜索答案…",
+  cancelled: "已停止求解",
+  cancelledReason: "搜索已由你主动停止，当前配置保持不变。",
+  cannotSolve: "还不能开始求解",
+  validLayout: "当前布局合法",
+  invalidLayout: "当前布局不符合约束",
+  solverError: "求解器遇到问题",
+  workerFailed: "后台搜索未能完成，请调整题目后重试。",
+} as const;
