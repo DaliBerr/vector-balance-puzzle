@@ -112,13 +112,15 @@ export default function Home() {
       });
       return;
     }
-    setCells((current) => ({
-      ...current,
-      [key]:
-        editorTool === "fixed"
-          ? { state: "fixed", fixedValue }
-          : { state: editorTool },
-    }));
+    setCells((current) => {
+      const nextCell =
+        editorTool === "fillable" && current[key].state === "fillable"
+          ? { state: "disabled" as const }
+          : editorTool === "fixed"
+            ? { state: "fixed" as const, fixedValue }
+            : { state: editorTool };
+      return { ...current, [key]: nextCell };
+    });
     setManualLayout((current) => {
       const next = { ...current };
       delete next[key];
@@ -234,22 +236,23 @@ export default function Home() {
   };
 
   const currentSolution = solutions[solutionIndex];
+  const solutionByCell = useMemo<Record<string, TileValue>>(
+    () =>
+      Object.fromEntries(
+        (currentSolution?.placements ?? []).map((placement) => [
+          cellKey(placement.position),
+          placement.value,
+        ]),
+      ),
+    [currentSolution],
+  );
   const fillableCount = puzzle.fillablePositions.length;
   const fixedCount = puzzle.fixedPlacements?.length ?? 0;
 
   return (
     <main className="site-shell">
       <header className="hero">
-        <div>
-          <p className="eyebrow">{copy.eyebrow}</p>
-          <h1>{copy.title}</h1>
-          <p className="hero-copy">{copy.subtitle}</p>
-        </div>
-        <div className="formula-card" aria-label="目标公式">
-          <span>目标</span>
-          <strong>Σ v · (x, y) = (0, 0)</strong>
-          <small>每块数字都要恰好使用一次</small>
-        </div>
+        <h1>{copy.title}</h1>
       </header>
 
       <section className="workspace" aria-label="谜题工作区">
@@ -302,13 +305,27 @@ export default function Home() {
                   const key = cellKey({ x, y });
                   const cell = cells[key];
                   const manual = manualLayout[key];
+                  const solvedValue = solutionByCell[key];
                   const isCenter = x === 0 && y === 0;
-                  const stateLabel = cell.state === "disabled" ? "禁用" : cell.state === "fixed" ? `固定数字 ${cell.fixedValue}` : manual ? `待填格，已填 ${manual}` : "待填格";
+                  const displayedValue =
+                    cell.state === "fixed"
+                      ? cell.fixedValue
+                      : solveMode === "verify"
+                        ? manual
+                        : solvedValue;
+                  const stateLabel =
+                    cell.state === "disabled"
+                      ? "禁用"
+                      : cell.state === "fixed"
+                        ? `固定数字 ${cell.fixedValue}`
+                        : displayedValue
+                          ? `待填格，答案 ${displayedValue}`
+                          : "待填格";
                   return (
-                    <button key={key} className={`board-cell ${cell.state} ${isCenter ? "center" : ""}`} onClick={() => applyCellTool({ x, y })} data-testid={`cell-${x}-${y}`} aria-label={`坐标 (${x}, ${y})，${stateLabel}`}>
+                    <button key={key} className={`board-cell ${cell.state} ${displayedValue ? "has-answer" : ""} ${isCenter ? "center" : ""}`} onClick={() => applyCellTool({ x, y })} data-testid={`cell-${x}-${y}`} aria-label={`坐标 (${x}, ${y})，${stateLabel}`}>
                       <span className="cell-coord">({x},{y})</span>
-                      <span className="cell-value">{cell.state === "fixed" ? cell.fixedValue : solveMode === "verify" ? manual ?? "" : ""}</span>
-                      <span className="cell-state">{cell.state === "disabled" ? "禁用" : cell.state === "fixed" ? "固定" : manual ? "已填" : "待填"}</span>
+                      <span className="cell-value">{displayedValue ?? ""}</span>
+                      <span className="cell-state">{cell.state === "disabled" ? "禁用" : cell.state === "fixed" ? "固定" : displayedValue ? solveMode === "verify" ? "已填" : "答案" : "待填"}</span>
                     </button>
                   );
                 })}
@@ -416,15 +433,7 @@ export default function Home() {
         )}
       </section>
 
-      <section className="rules">
-        <div><p className="eyebrow">怎么玩</p><h2>让所有加权位置向量彼此抵消</h2></div>
-        <div className="rule-steps">
-          <p><span>1</span> 每个格子都有坐标 (x, y)。</p>
-          <p><span>2</span> 放入数字 v 后，产生向量 (vx, vy)。</p>
-          <p><span>3</span> 用完全部数字，并让总和恰好成为 (0, 0)。</p>
-        </div>
-      </section>
-      <footer><span>向量平衡谜题</span><span>计算仅在当前浏览器中进行</span></footer>
+      <footer><span>浮空气球解密工具</span><span>计算仅在当前浏览器中进行</span></footer>
     </main>
   );
 }

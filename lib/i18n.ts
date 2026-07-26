@@ -1,7 +1,5 @@
 export const copy = {
-  eyebrow: "5×5 加权位置向量零和排列",
-  title: "让每一个方向，刚好归零。",
-  subtitle: "定义可用格子与数字块，让求解器找到所有加权位置向量相加后恰好为零的排列。",
+  title: "浮空气球解密工具",
   boardTitle: "定义棋盘",
   inventoryTitle: "设置数字块",
   solveTitle: "选择求解方式",
