@@ -75,6 +75,7 @@ h1 { max-width: 760px; margin-bottom: 12px; font-family: var(--font-display), va
 .board-cell.fillable { border: 2px solid rgba(14, 107, 79, .55); background: var(--mint); color: var(--green-dark); }
 .board-cell.fillable.has-answer { border-color: var(--green); background: #cce8d8; box-shadow: inset 0 0 0 1px rgba(14, 107, 79, .12); }
 .board-cell.fixed { border: 2px solid #dd8837; background: var(--orange-soft); color: #824511; }
+.board-cell.fillable.solution-empty { border-style: dashed; background: #f3f0e7; color: #716d63; }
 .board-cell.center::after, .solution-cell.center::after { content: ""; position: absolute; inset: 7px; border: 1px solid currentColor; border-radius: 50%; opacity: .18; pointer-events: none; }
 .cell-coord { position: absolute; top: 7px; left: 8px; font-family: var(--font-display), monospace; font-size: 10px; opacity: .7; }
 .cell-value { font-family: var(--font-display), sans-serif; font-size: clamp(22px, 3vw, 34px); font-weight: 800; }
@@ -97,6 +98,7 @@ h1 { max-width: 760px; margin-bottom: 12px; font-family: var(--font-display), va
 .counter button:disabled { color: #c6c7c3; cursor: not-allowed; }
 .counter output { text-align: center; font-family: var(--font-display), sans-serif; font-weight: 700; }
 .inline-error { margin: 13px 0 0; color: var(--danger); font-size: 12px; }
+.inline-hint { margin: 13px 0 0; color: var(--green-dark); font-size: 12px; font-weight: 700; }
 
 .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
 .mode-card { padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; text-align: left; cursor: pointer; }

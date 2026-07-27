@@ -57,8 +57,8 @@ export function validatePuzzleInput(puzzle: PuzzleInput): string[] {
     if (!Number.isInteger(count) || count < 0) errors.push(`数字 ${value} 的数量必须是非负整数`);
     else inventoryTotal += count;
   }
-  if (inventoryTotal !== puzzle.fillablePositions.length) {
-    errors.push(`数字块共 ${inventoryTotal} 块，但有 ${puzzle.fillablePositions.length} 个待填格`);
+  if (inventoryTotal > puzzle.fillablePositions.length) {
+    errors.push(`数字块共 ${inventoryTotal} 块，但只有 ${puzzle.fillablePositions.length} 个待填格`);
   }
   if (puzzle.fillablePositions.length === 0 && (puzzle.fixedPlacements?.length ?? 0) === 0) {
     errors.push("请至少启用一个格子");
@@ -89,16 +89,22 @@ export function calculateVector(
 export function validateManualLayout(
   puzzle: PuzzleInput,
   layout: Record<string, TileValue>,
-): { valid: boolean; unfilled: number; messages: string[] } {
+): { valid: boolean; remainingTiles: number; emptySlots: number; messages: string[] } {
   const messages = validatePuzzleInput(puzzle);
   const used: TileCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-  let unfilled = 0;
+  let placedTotal = 0;
   for (const position of puzzle.fillablePositions) {
     const value = layout[coordinateKey(position)];
-    if (!value) unfilled += 1;
-    else used[value] += 1;
+    if (value) {
+      used[value] += 1;
+      placedTotal += 1;
+    }
   }
-  if (unfilled > 0) messages.push(`还有 ${unfilled} 个待填格没有数字`);
+  const inventoryTotal = VALUES.reduce((sum, value) => sum + puzzle.tileCounts[value], 0);
+  const remainingTiles = Math.max(0, inventoryTotal - placedTotal);
+  const emptySlots = Math.max(0, puzzle.fillablePositions.length - placedTotal);
+  if (remainingTiles > 0) messages.push(`还有 ${remainingTiles} 个数字块尚未放置`);
+  if (placedTotal > inventoryTotal) messages.push(`已放置 ${placedTotal} 个数字块，超过库存 ${inventoryTotal} 块`);
   for (const value of VALUES) {
     if (used[value] !== puzzle.tileCounts[value]) {
       messages.push(`数字 ${value} 已使用 ${used[value]} 块，应使用 ${puzzle.tileCounts[value]} 块`);
@@ -106,7 +112,7 @@ export function validateManualLayout(
   }
   const vector = calculateVector(puzzle, layout);
   if (vector.x !== 0 || vector.y !== 0) messages.push(`当前总向量为 (${vector.x}, ${vector.y})，尚未归零`);
-  return { valid: messages.length === 0, unfilled, messages };
+  return { valid: messages.length === 0, remainingTiles, emptySlots, messages };
 }
 
 function fixedVector(puzzle: PuzzleInput) {
@@ -130,10 +136,11 @@ function expandedValues(counts: TileCounts): number[] {
 function componentBounds(
   positions: Coordinate[],
   counts: TileCounts,
+  emptyCount: number,
   axis: "x" | "y",
 ): { min: number; max: number } {
   const coordinates = positions.map((position) => position[axis]).sort((a, b) => a - b);
-  const values = expandedValues(counts).sort((a, b) => a - b);
+  const values = [...expandedValues(counts), ...Array(emptyCount).fill(0)].sort((a, b) => a - b);
   let one = 0;
   let two = 0;
   for (let index = 0; index < coordinates.length; index += 1) {
@@ -168,6 +175,7 @@ export function solvePuzzle(puzzle: PuzzleInput, options: SearchOptions): Solver
       Math.max(Math.abs(b.x), Math.abs(b.y)) - Math.max(Math.abs(a.x), Math.abs(a.y)),
   );
   const remaining: TileCounts = { ...puzzle.tileCounts };
+  let remainingEmpty = positions.length - expandedValues(remaining).length;
   const fixed = fixedVector(puzzle);
   const target = { x: -fixed.x, y: -fixed.y };
   const placements: PuzzleSolution["placements"] = [];
@@ -178,11 +186,11 @@ export function solvePuzzle(puzzle: PuzzleInput, options: SearchOptions): Solver
   let hitLimit = false;
 
   const stateKey = (depth: number, sumX: number, sumY: number) =>
-    `${depth}|${sumX}|${sumY}|${VALUES.map((value) => remaining[value]).join(",")}`;
+    `${depth}|${sumX}|${sumY}|${remainingEmpty}|${VALUES.map((value) => remaining[value]).join(",")}`;
   const canReach = (depth: number, sumX: number, sumY: number) => {
     const rest = positions.slice(depth);
-    const xBounds = componentBounds(rest, remaining, "x");
-    const yBounds = componentBounds(rest, remaining, "y");
+    const xBounds = componentBounds(rest, remaining, remainingEmpty, "x");
+    const yBounds = componentBounds(rest, remaining, remainingEmpty, "y");
     const neededX = target.x - sumX;
     const neededY = target.y - sumY;
     return neededX >= xBounds.min && neededX <= xBounds.max && neededY >= yBounds.min && neededY <= yBounds.max;
@@ -225,6 +233,12 @@ export function solvePuzzle(puzzle: PuzzleInput, options: SearchOptions): Solver
       placements.pop();
       remaining[value] += 1;
       if (timedOut || hitLimit) break;
+    }
+    if (!timedOut && !hitLimit && remainingEmpty > 0) {
+      remainingEmpty -= 1;
+      const found = dfs(depth + 1, sumX, sumY);
+      foundAny = foundAny || found;
+      remainingEmpty += 1;
     }
     if (!foundAny && !timedOut) deadStates.add(key);
     return foundAny;

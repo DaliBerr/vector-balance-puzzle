@@ -19,12 +19,35 @@ test("计算待填格与固定格的完整向量", () => {
   assert.deepEqual(calculateVector(puzzle, { "-1,0": 2 }), { x: 0, y: 0 });
 });
 
-test("拒绝库存与待填格数量不一致", () => {
+test("拒绝数字块多于待填格", () => {
   const puzzle: PuzzleInput = {
     tileCounts: { ...emptyCounts(), 1: 2 },
     fillablePositions: [{ x: 1, y: 0 }],
   };
   assert.match(validatePuzzleInput(puzzle).join("；"), /数字块共 2 块/);
+});
+
+test("允许待填格多于数字块", () => {
+  const puzzle: PuzzleInput = {
+    tileCounts: { ...emptyCounts(), 2: 2 },
+    fillablePositions: [{ x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }],
+  };
+  assert.deepEqual(validatePuzzleInput(puzzle), []);
+});
+
+test("求解时允许部分待填格保持为空", () => {
+  const puzzle: PuzzleInput = {
+    tileCounts: { ...emptyCounts(), 2: 2 },
+    fillablePositions: [{ x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }],
+  };
+  const result = solvePuzzle(puzzle, { mode: "all", maxSolutions: 100, timeoutMs: 1000 });
+  assert.equal(result.solutions.length, 1);
+  assert.equal(result.solutions[0].placements.length, 2);
+  assert.deepEqual(
+    result.solutions[0].placements.map(({ position }) => position.x).sort((a, b) => a - b),
+    [-1, 1],
+  );
+  assert.deepEqual(result.solutions[0].totalVector, { x: 0, y: 0 });
 });
 
 test("固定格目标偏移能被待填格抵消", () => {
@@ -86,6 +109,17 @@ test("手动布局同时校验库存与零向量", () => {
     fillablePositions: [{ x: -1, y: 0 }, { x: 1, y: 0 }],
   };
   assert.equal(validateManualLayout(puzzle, { "-1,0": 1, "1,0": 1 }).valid, true);
+});
+
+test("手动布局允许候选格留空", () => {
+  const puzzle: PuzzleInput = {
+    tileCounts: { ...emptyCounts(), 1: 2 },
+    fillablePositions: [{ x: -1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }],
+  };
+  const validation = validateManualLayout(puzzle, { "-1,0": 1, "1,0": 1 });
+  assert.equal(validation.valid, true);
+  assert.equal(validation.remainingTiles, 0);
+  assert.equal(validation.emptySlots, 1);
 });
 
 test("达到答案数量上限时标记结果未穷尽", () => {

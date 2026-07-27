@@ -313,6 +313,11 @@ export default function Home() {
                       : solveMode === "verify"
                         ? manual
                         : solvedValue;
+                  const isSolvedEmpty =
+                    solveMode !== "verify" &&
+                    Boolean(currentSolution) &&
+                    cell.state === "fillable" &&
+                    solvedValue === undefined;
                   const stateLabel =
                     cell.state === "disabled"
                       ? "禁用"
@@ -320,12 +325,14 @@ export default function Home() {
                         ? `固定数字 ${cell.fixedValue}`
                         : displayedValue
                           ? `待填格，答案 ${displayedValue}`
-                          : "待填格";
+                          : isSolvedEmpty
+                            ? "待填格，答案为空"
+                            : "待填格";
                   return (
-                    <button key={key} className={`board-cell ${cell.state} ${displayedValue ? "has-answer" : ""} ${isCenter ? "center" : ""}`} onClick={() => applyCellTool({ x, y })} data-testid={`cell-${x}-${y}`} aria-label={`坐标 (${x}, ${y})，${stateLabel}`}>
+                    <button key={key} className={`board-cell ${cell.state} ${displayedValue ? "has-answer" : ""} ${isSolvedEmpty ? "solution-empty" : ""} ${isCenter ? "center" : ""}`} onClick={() => applyCellTool({ x, y })} data-testid={`cell-${x}-${y}`} aria-label={`坐标 (${x}, ${y})，${stateLabel}`}>
                       <span className="cell-coord">({x},{y})</span>
                       <span className="cell-value">{displayedValue ?? ""}</span>
-                      <span className="cell-state">{cell.state === "disabled" ? "禁用" : cell.state === "fixed" ? "固定" : displayedValue ? solveMode === "verify" ? "已填" : "答案" : "待填"}</span>
+                      <span className="cell-state">{cell.state === "disabled" ? "禁用" : cell.state === "fixed" ? "固定" : displayedValue ? solveMode === "verify" ? "已填" : "答案" : isSolvedEmpty ? "空" : "待填"}</span>
                     </button>
                   );
                 })}
@@ -346,7 +353,7 @@ export default function Home() {
           <section className="panel inventory-panel">
             <div className="section-heading compact">
               <div><p className="step-label">步骤 2</p><h2>{copy.inventoryTitle}</h2></div>
-              <span className={inventoryTotal === fillableCount ? "match-badge good" : "match-badge"}>{inventoryTotal}/{fillableCount} 块</span>
+              <span className={inventoryTotal <= fillableCount ? "match-badge good" : "match-badge"}>数字 {inventoryTotal} / 候选 {fillableCount}</span>
             </div>
             <p className="section-help">设置尚未放置的数字块数量。固定格不计入这里。</p>
             <div className="inventory-grid">
@@ -361,7 +368,8 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            {inventoryTotal !== fillableCount && <p className="inline-error" role="status">还需让数字块总数与 {fillableCount} 个待填格一致。</p>}
+            {inventoryTotal > fillableCount && <p className="inline-error" role="status">数字块比待填格多 {inventoryTotal - fillableCount} 块，请增加待填格或减少数字块。</p>}
+            {inventoryTotal < fillableCount && <p className="inline-hint" role="status">求解时会有 {fillableCount - inventoryTotal} 个待填格保持为空。</p>}
           </section>
 
           <section className="panel solve-panel">
@@ -385,7 +393,7 @@ export default function Home() {
               <div className="live-metrics">
                 <div><span>横向和</span><strong>{vectorLabel(manualVector.x)}</strong></div>
                 <div><span>纵向和</span><strong>{vectorLabel(manualVector.y)}</strong></div>
-                <div><span>未填格</span><strong>{manualCheck.unfilled}</strong></div>
+                <div><span>待放块</span><strong>{manualCheck.remainingTiles}</strong></div>
               </div>
             )}
             <button className={isSolving ? "primary-button stop" : "primary-button"} onClick={isSolving ? stopSolving : startSolving}>
