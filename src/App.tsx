@@ -441,7 +441,7 @@ export default function Home() {
         )}
       </section>
 
-      <footer><span>浮空气球解密工具</span><span>计算仅在当前浏览器中进行</span></footer>
+      <footer><span>浮空气球解密工具</span><span>《明日方舟：终末地》非官方玩家工具 · 计算仅在当前浏览器中进行</span></footer>
     </main>
   );
 }

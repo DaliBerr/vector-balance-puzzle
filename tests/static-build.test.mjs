@@ -8,7 +8,7 @@ test("GitHub Pages 构建包含产品页面与后台求解器", async () => {
 
   assert.match(html, /<html lang="zh-CN">/);
   assert.match(html, /浮空气球解密工具/);
-  assert.match(html, /\/vector-balance-puzzle\/assets\//);
+  assert.match(html, /\/EndBalloonPuzzle\/assets\//);
   assert.ok(assets.some((file) => /^solver\.worker-.*\.js$/.test(file)));
   assert.doesNotMatch(html, /chatgpt-team\.site|openai|cloudflare/i);
 });
